@@ -1,0 +1,27 @@
+{
+  "buildCommand": "npm run build",
+  "devCommand": "npm run dev",
+  "framework": "nextjs",
+  "rewrites": [
+    {
+      "source": "/opencv/:path*",
+      "destination": "https://docs.opencv.org/4.x/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=*, gyroscope=*, accelerometer=*"
+        },
+        {
+          "key": "Feature-Policy",
+          "value": "camera *; gyroscope *; accelerometer *"
+        }
+      ]
+    }
+  ]
+}
+
