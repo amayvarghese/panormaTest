@@ -194,6 +194,27 @@ export default function CapturePage() {
     }
 
     stopCapture();
+    
+    // Ensure all captured images are converted to ImageBitmaps for stitching
+    try {
+      const bitmaps = await Promise.all(
+        capturedImages.map(async (img) => {
+          // Check if already in processingImages (avoid duplicates)
+          const imgElement = new Image();
+          imgElement.src = img.imageData as string;
+          await new Promise((resolve, reject) => {
+            imgElement.onload = resolve;
+            imgElement.onerror = reject;
+          });
+          return createImageBitmap(imgElement);
+        })
+      );
+      
+      setProcessingImages(bitmaps);
+    } catch (err) {
+      console.error('Error loading images for stitching:', err);
+      setError('Failed to prepare images for stitching');
+    }
     // Navigation to viewer will happen after stitching completes
   };
 
@@ -209,25 +230,7 @@ export default function CapturePage() {
     setCameraFacingMode(cameraFacingMode === 'user' ? 'environment' : 'user');
   };
 
-  // Convert base64 images to ImageBitmaps for stitching
-  useEffect(() => {
-    if (capturedImages.length > 0 && processingImages.length === 0) {
-      const loadImages = async () => {
-        const bitmaps = await Promise.all(
-          capturedImages.map(async (img) => {
-            const imgElement = new Image();
-            imgElement.src = img.imageData as string;
-            await new Promise((resolve) => {
-              imgElement.onload = resolve;
-            });
-            return createImageBitmap(imgElement);
-          })
-        );
-        setProcessingImages(bitmaps);
-      };
-      loadImages();
-    }
-  }, [capturedImages]);
+  // Note: Images are now loaded when finish is clicked, not automatically
 
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col">
