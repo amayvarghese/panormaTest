@@ -31,7 +31,7 @@ export default function PanoramaGuides({
     if (!currentOrientation) return;
 
     if (!smootherRef.current) {
-      smootherRef.current = new OrientationSmoother(currentOrientation, 0.3);
+      smootherRef.current = new OrientationSmoother(currentOrientation, 0.25);
     }
 
     const smoothed = smootherRef.current.update(currentOrientation);
@@ -166,7 +166,7 @@ export default function PanoramaGuides({
         />
       )}
 
-      {/* Alignment indicator */}
+      {/* Alignment indicator - pulsing green ring when aligned */}
       {isAligned && capturedImages.length > 0 && (
         <circle
           cx={centerX}
@@ -194,4 +194,3 @@ export default function PanoramaGuides({
     </svg>
   );
 }
-
