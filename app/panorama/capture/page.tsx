@@ -21,6 +21,7 @@ export default function CapturePage() {
   const [processingImages, setProcessingImages] = useState<ImageBitmap[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const smootherRef = useRef<OrientationSmoother | null>(null);
+  const isCapturingRef = useRef(false);
 
   const {
     isCapturing,
@@ -103,8 +104,10 @@ export default function CapturePage() {
   const handleAlignment = async () => {
     if (!isCapturing || !cameraFeedRef.current) return;
     if (capturedImages.length >= TARGET_IMAGES) return;
+    if (isCapturingRef.current) return; // Prevent concurrent captures
 
     try {
+      isCapturingRef.current = true;
       const imageBitmap = await cameraFeedRef.current.captureFrame();
       if (!imageBitmap) {
         throw new Error('Failed to capture frame');
@@ -128,17 +131,56 @@ export default function CapturePage() {
       });
       const bitmap = await createImageBitmap(img);
       setProcessingImages((prev) => [...prev, bitmap]);
+      
+      // Add small delay before allowing next capture
+      await new Promise((resolve) => setTimeout(resolve, 500));
     } catch (err) {
       console.error('Error capturing image:', err);
       setError(err instanceof Error ? err.message : 'Failed to capture image');
+    } finally {
+      isCapturingRef.current = false;
     }
   };
 
-  const handleStartCapture = () => {
+  const handleStartCapture = async () => {
     clearImages();
     setProcessingImages([]);
     setError(null);
+    isCapturingRef.current = false;
     startCapture();
+    
+    // Auto-capture first image after a short delay
+    setTimeout(async () => {
+      if (cameraFeedRef.current && capturedImages.length === 0) {
+        try {
+          isCapturingRef.current = true;
+          const imageBitmap = await cameraFeedRef.current.captureFrame();
+          if (imageBitmap) {
+            const base64 = await imageBitmapToBase64(imageBitmap, 0.9);
+            const currentOrientation = usePanoramaStore.getState().currentOrientation;
+            
+            addImage({
+              id: `img-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+              imageData: base64,
+              timestamp: Date.now(),
+              orientation: currentOrientation || undefined,
+            });
+            
+            const img = new Image();
+            img.src = base64;
+            await new Promise((resolve) => {
+              img.onload = resolve;
+            });
+            const bitmap = await createImageBitmap(img);
+            setProcessingImages((prev) => [...prev, bitmap]);
+          }
+        } catch (err) {
+          console.error('Error capturing first image:', err);
+        } finally {
+          isCapturingRef.current = false;
+        }
+      }
+    }, 1000);
   };
 
   const handleStopCapture = () => {

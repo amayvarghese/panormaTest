@@ -43,28 +43,39 @@ export default function PanoramaGuides({
     );
     setGuidePosition(position);
 
+    // Update last alignment reference when images are captured
+    if (capturedImages.length > 0) {
+      const lastImage = capturedImages[capturedImages.length - 1];
+      if (lastImage.orientation) {
+        lastAlignmentRef.current = lastImage.orientation;
+      }
+    }
+
     // Check alignment with last captured image
     if (capturedImages.length > 0 && lastAlignmentRef.current) {
       const lastImage = capturedImages[capturedImages.length - 1];
       if (lastImage.orientation) {
         const angleDiff = Math.abs(smoothed.alpha - lastImage.orientation.alpha);
         const normalizedDiff = Math.min(angleDiff, 360 - angleDiff);
-        const aligned = normalizedDiff >= 30 && normalizedDiff <= 45; // 30-45° overlap
+        // Aligned when we've rotated 30-45° from last capture
+        const aligned = normalizedDiff >= 30 && normalizedDiff <= 45;
 
         setIsAligned(aligned);
 
         if (aligned && onAlignment) {
-          // Debounce alignment trigger
+          // Debounce alignment trigger to prevent multiple captures
           if (alignmentCheckRef.current) {
             clearTimeout(alignmentCheckRef.current);
           }
           alignmentCheckRef.current = window.setTimeout(() => {
-            onAlignment();
-          }, 200);
+            if (onAlignment) {
+              onAlignment();
+            }
+          }, 300);
         }
       }
     } else if (capturedImages.length === 0) {
-      // First capture - always allow
+      // First capture - allow immediately when ready
       setIsAligned(true);
     }
   }, [currentOrientation, containerWidth, containerHeight, capturedImages, onAlignment]);
@@ -115,22 +126,31 @@ export default function PanoramaGuides({
         />
       ))}
 
-      {/* Moving guide dot (follows device orientation) */}
+      {/* Moving guide dot (follows device orientation) - Green when aligned, Blue when not */}
       <circle
         cx={guidePosition.x}
         cy={guidePosition.y}
         r={guideRadius}
-        fill={isAligned ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)'}
+        fill={isAligned ? 'rgba(16, 185, 129, 0.4)' : 'rgba(59, 130, 246, 0.3)'}
         stroke={isAligned ? '#10b981' : '#3b82f6'}
-        strokeWidth="3"
-        className="transition-all duration-150"
+        strokeWidth={isAligned ? '4' : '3'}
       >
-        <animate
-          attributeName="opacity"
-          values="0.5;1;0.5"
-          dur="1s"
-          repeatCount="indefinite"
-        />
+        {!isAligned && (
+          <animate
+            attributeName="opacity"
+            values="0.5;0.8;0.5"
+            dur="1.5s"
+            repeatCount="indefinite"
+          />
+        )}
+        {isAligned && (
+          <animate
+            attributeName="opacity"
+            values="0.7;1;0.7"
+            dur="0.8s"
+            repeatCount="indefinite"
+          />
+        )}
       </circle>
 
       {/* Arrow pointing to guide dot */}
